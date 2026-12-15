@@ -4,9 +4,9 @@
 
 A small sticky note app built with Rust and [Slint](https://slint.dev).
 
-Notes fade from yellow to pale over about two weeks unless you edit them, so you can see which ones you haven't touched in a while. Notes save automatically as you type.
+Double-click anywhere on the board to stick a note there, or use the **+** button. Drag a note by its top strip to move it. Notes fade from yellow to pale over about two weeks unless you edit them, so you can see which ones you haven't touched in a while. Everything saves automatically: text, position and which note is on top.
 
-<img src="screenshot.png" width="300">
+<img src="screenshot.png" width="600">
 
 ## Download
 
