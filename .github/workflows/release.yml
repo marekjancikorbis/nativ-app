@@ -1,0 +1,22 @@
+# Push a tag like v0.2.0 to build sticky.exe on Windows and publish it as a release.
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo build --release
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: target/release/sticky.exe
+          body: |
+            Download **sticky.exe** below and run it. There's nothing to install.
+
+            Windows SmartScreen will warn you the first time because the exe isn't signed. Click **More info**, then **Run anyway**.
+
+            Your notes are saved in `%APPDATA%\sticky-notes.txt`.
