@@ -1,0 +1,13 @@
+[package]
+name = "sticky"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+slint = "1"
+
+[build-dependencies]
+winresource = "0.1"
+
+[profile.release]
+strip = true
