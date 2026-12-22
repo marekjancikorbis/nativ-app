@@ -1,3 +1,4 @@
+import { CheckBox } from "std-widgets.slint";
 import { Action } from "action.slint";
 import { Note, NoteCard, Theme } from "note.slint";
 export { Note }
@@ -6,7 +7,7 @@ export component App inherits Window {
     title: "Lístečky";
     preferred-width: 1000px;
     preferred-height: 680px;
-    min-width: 640px;
+    min-width: 760px;
     min-height: 400px;
     background: Theme.board;
     default-font-family: "Segoe UI";
@@ -14,6 +15,9 @@ export component App inherits Window {
     in-out property <[Note]> notes;
     // Nejvyšší použitá vrstva; naposledy dotčený lísteček leží navrchu.
     in-out property <int> top-z;
+    always-on-top: on-top.checked;
+    forward-focus: shortcuts;
+
     in property <int> open-count;
     in property <bool> can-undo;
     in property <string> error;
@@ -23,105 +27,124 @@ export component App inherits Window {
     callback undo-delete();
     callback notes-changed();
 
-    VerticalLayout {
-        Rectangle {
-            height: 56px;
-            background: #16302a;
+    // Nové lístečky odsazuje, aby se nepřekrývaly úplně.
+    function add-cascaded() {
+        let step = mod(root.notes.length, 8) * 32px;
+        root.add-note(40px + step, 30px + step);
+    }
 
-            HorizontalLayout {
-                padding: 12px;
-                padding-left: 18px;
-                spacing: 12px;
-
-                Text {
-                    text: "Lístečky";
-                    color: white;
-                    font-size: 18px;
-                    font-weight: 600;
-                    vertical-alignment: center;
-                }
-
-                Text {
-                    text: "Zbývá: \{root.open-count}   Hotovo: \{root.notes.length - root.open-count}";
-                    color: #ffffffb0;
-                    vertical-alignment: center;
-                }
-
-                Text {
-                    text: root.error;
-                    color: #ffb4a6;
-                    vertical-alignment: center;
-                    horizontal-stretch: 1;
-                    overflow: elide;
-                }
-
-                if root.can-undo: Action {
-                    width: 130px;
-                    label: "Vrátit smazaný";
-                    focus-color: white;
-                    background: #ffffff1c;
-                    clicked => {
-                        root.undo-delete();
-                    }
-
-                    Text {
-                        text: parent.label;
-                        color: white;
-                    }
-                }
-
-                Action {
-                    width: 130px;
-                    label: "Nový lísteček";
-                    focus-color: white;
-                    background: Theme.papers[0];
-                    clicked => {
-                        root.add-note(
-                            40px + mod(root.notes.length, 8) * 32px,
-                            30px + mod(root.notes.length, 8) * 32px);
-                    }
-
-                    Text {
-                        text: parent.label;
-                        color: Theme.ink;
-                        font-weight: 600;
-                    }
-                }
+    shortcuts := FocusScope {
+        key-pressed(event) => {
+            if (event.modifiers.control && event.text == "n") {
+                root.add-cascaded();
+                return accept;
             }
+            return reject;
         }
 
-        board := Rectangle {
-            clip: true;
+        VerticalLayout {
+            Rectangle {
+                height: 56px;
+                background: #16302a;
 
-            TouchArea {
-                double-clicked => {
-                    root.add-note(self.mouse-x, self.mouse-y);
-                }
-            }
+                HorizontalLayout {
+                    padding: 12px;
+                    padding-left: 18px;
+                    spacing: 12px;
 
-            if root.notes.length == 0: Text {
-                text: "Nástěnka je prázdná.\nDvojklikem kamkoli připnete první lísteček.";
-                color: #ffffffb0;
-                font-size: 17px;
-                horizontal-alignment: center;
-            }
+                    Text {
+                        text: "Lístečky";
+                        color: white;
+                        font-size: 18px;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                    }
 
-            for note[index] in root.notes: NoteCard {
-                z: note.z;
-                note <=> note;
-                board-width: board.width;
-                board-height: board.height;
-                raise => {
-                    if (note.z < root.top-z) {
-                        root.top-z += 1;
-                        note.z = root.top-z;
+                    Text {
+                        text: "Zbývá: \{root.open-count}   Hotovo: \{root.notes.length - root.open-count}";
+                        color: #ffffffb0;
+                        vertical-alignment: center;
+                    }
+
+                    Text {
+                        text: root.error;
+                        color: #ffb4a6;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                        overflow: elide;
+                    }
+
+                    on-top := CheckBox {
+                        text: "Okno vždy navrchu";
+                    }
+
+                    if root.can-undo: Action {
+                        width: 130px;
+                        label: "Vrátit smazaný";
+                        focus-color: white;
+                        background: #ffffff1c;
+                        clicked => {
+                            root.undo-delete();
+                        }
+
+                        Text {
+                            text: parent.label;
+                            color: white;
+                        }
+                    }
+
+                    Action {
+                        width: 130px;
+                        label: "Nový lísteček";
+                        focus-color: white;
+                        background: Theme.papers[0];
+                        clicked => {
+                            root.add-cascaded();
+                        }
+
+                        Text {
+                            text: parent.label;
+                            color: Theme.ink;
+                            font-weight: 600;
+                        }
                     }
                 }
-                delete => {
-                    root.delete-note(index);
+            }
+
+            board := Rectangle {
+                clip: true;
+
+                TouchArea {
+                    double-clicked => {
+                        root.add-note(self.mouse-x, self.mouse-y);
+                    }
                 }
-                changed-by-user => {
-                    root.notes-changed();
+
+                if root.notes.length == 0: Text {
+                    text: "Nástěnka je prázdná.\nDvojklikem kamkoli připnete první lísteček.";
+                    color: #ffffffb0;
+                    font-size: 17px;
+                    horizontal-alignment: center;
+                }
+
+                for note[index] in root.notes: NoteCard {
+                    // Připnuté lístečky leží vždy nad volnými.
+                    z: note.z + (note.pinned ? 1000000 : 0);
+                    note <=> note;
+                    board-width: board.width;
+                    board-height: board.height;
+                    raise => {
+                        if (note.z < root.top-z) {
+                            root.top-z += 1;
+                            note.z = root.top-z;
+                        }
+                    }
+                    delete => {
+                        root.delete-note(index);
+                    }
+                    changed-by-user => {
+                        root.notes-changed();
+                    }
                 }
             }
         }

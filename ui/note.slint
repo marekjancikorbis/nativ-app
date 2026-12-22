@@ -44,6 +44,7 @@ export component NoteCard inherits Rectangle {
         background: #00000010;
 
         drag := TouchArea {
+            enabled: !root.note.pinned;
             mouse-cursor: self.pressed ? grabbing : grab;
             pointer-event(event) => {
                 if (event.kind == PointerEventKind.down) {
@@ -56,6 +57,38 @@ export component NoteCard inherits Rectangle {
             moved => {
                 root.note.x = max(0px, min(root.x + self.mouse-x - self.pressed-x, root.board-width - root.width));
                 root.note.y = max(0px, min(root.y + self.mouse-y - self.pressed-y, root.board-height - root.height));
+            }
+        }
+
+        Action {
+            width: 28px;
+            height: 28px;
+            label: root.note.pinned ? "Odepnout lísteček" : "Připnout lísteček";
+            clicked => {
+                root.note.pinned = !root.note.pinned;
+                root.changed-by-user();
+            }
+
+            // Připnutý špendlík je zapíchnutý, volný jen naznačený obrysem.
+            Rectangle {
+                width: 16px;
+                height: 16px;
+                border-radius: 8px;
+                background: root.note.pinned ? #d3302b : transparent;
+                border-width: root.note.pinned ? 0px : 2px;
+                border-color: Theme.ink.with-alpha(0.6);
+                drop-shadow-blur: root.note.pinned ? 4px : 0px;
+                drop-shadow-offset-y: root.note.pinned ? 3px : 0px;
+                drop-shadow-color: root.note.pinned ? #00000080 : transparent;
+
+                if root.note.pinned: Rectangle {
+                    x: 4px;
+                    y: 3px;
+                    width: 5px;
+                    height: 5px;
+                    border-radius: 2.5px;
+                    background: #ffffffb0;
+                }
             }
         }
     }
