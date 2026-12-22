@@ -1,3 +1,14 @@
+@rust-attr(derive(serde::Serialize, serde::Deserialize))
+export struct Note {
+    text: string,
+    x: length,
+    y: length,
+    z: int,
+    color: int,
+    done: bool,
+    pinned: bool,
+}
+
 export component App inherits Window {
     title: "Lístečky";
     preferred-width: 1000px;
@@ -5,4 +16,6 @@ export component App inherits Window {
     min-width: 560px;
     min-height: 400px;
     background: #1f3a34;
+
+    in-out property <[Note]> notes;
 }
