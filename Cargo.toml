@@ -1,0 +1,15 @@
+[package]
+name = "listecky"
+version = "1.0.0"
+edition = "2024"
+description = "Nativní úkolníček pro Windows s připínacími lístečky"
+
+[dependencies]
+slint = "1.19"
+
+[build-dependencies]
+slint-build = "1.19"
+
+[profile.release]
+strip = true
+lto = "thin"
