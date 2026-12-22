@@ -1,15 +1,10 @@
 #![windows_subsystem = "windows"]
 
-mod store;
-
 use std::error::Error;
 use std::fs::{self, File};
 use std::path::PathBuf;
-use std::rc::Rc;
 
-use slint::{Model, VecModel};
-
-slint::include_modules!();
+use slint::ComponentHandle;
 
 fn main() -> Result<(), Box<dyn Error>> {
     let dir = PathBuf::from(std::env::var("APPDATA")?).join("Listecky");
@@ -21,13 +16,6 @@ fn main() -> Result<(), Box<dyn Error>> {
         return Ok(());
     }
 
-    let path = dir.join("listecky.json");
-    let notes = Rc::new(VecModel::from(store::load(&path)?));
-
-    let app = App::new()?;
-    app.set_notes(notes.clone().into());
-    app.run()?;
-
-    store::save(&path, &notes.iter().collect::<Vec<_>>())?;
+    listecky::create_app(dir.join("listecky.json"))?.run()?;
     Ok(())
 }

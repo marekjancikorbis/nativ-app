@@ -1,21 +1,93 @@
-@rust-attr(derive(serde::Serialize, serde::Deserialize))
-export struct Note {
-    text: string,
-    x: length,
-    y: length,
-    z: int,
-    color: int,
-    done: bool,
-    pinned: bool,
-}
+import { Button } from "std-widgets.slint";
+import { Note, NoteCard, Theme } from "note.slint";
+export { Note }
 
 export component App inherits Window {
     title: "Lístečky";
     preferred-width: 1000px;
     preferred-height: 680px;
-    min-width: 560px;
+    min-width: 640px;
     min-height: 400px;
-    background: #1f3a34;
+    background: Theme.board;
+    default-font-family: "Segoe UI";
 
     in-out property <[Note]> notes;
+    // Nejvyšší použitá vrstva; naposledy dotčený lísteček leží navrchu.
+    in-out property <int> top-z;
+    in property <string> error;
+
+    callback add-note(x: length, y: length);
+    callback notes-changed();
+
+    VerticalLayout {
+        Rectangle {
+            height: 56px;
+            background: #16302a;
+
+            HorizontalLayout {
+                padding: 12px;
+                padding-left: 18px;
+                spacing: 12px;
+
+                Text {
+                    text: "Lístečky";
+                    color: white;
+                    font-size: 18px;
+                    font-weight: 600;
+                    vertical-alignment: center;
+                }
+
+                Text {
+                    text: root.error;
+                    color: #ffb4a6;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                    overflow: elide;
+                }
+
+                Button {
+                    text: "Nový lísteček";
+                    primary: true;
+                    clicked => {
+                        root.add-note(
+                            40px + mod(root.notes.length, 8) * 32px,
+                            30px + mod(root.notes.length, 8) * 32px);
+                    }
+                }
+            }
+        }
+
+        board := Rectangle {
+            clip: true;
+
+            TouchArea {
+                double-clicked => {
+                    root.add-note(self.mouse-x, self.mouse-y);
+                }
+            }
+
+            if root.notes.length == 0: Text {
+                text: "Nástěnka je prázdná.\nDvojklikem kamkoli připnete první lísteček.";
+                color: #ffffffb0;
+                font-size: 17px;
+                horizontal-alignment: center;
+            }
+
+            for note[index] in root.notes: NoteCard {
+                z: note.z;
+                note <=> note;
+                board-width: board.width;
+                board-height: board.height;
+                raise => {
+                    if (note.z < root.top-z) {
+                        root.top-z += 1;
+                        note.z = root.top-z;
+                    }
+                }
+                changed-by-user => {
+                    root.notes-changed();
+                }
+            }
+        }
+    }
 }

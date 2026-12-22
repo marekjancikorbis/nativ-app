@@ -1,0 +1,98 @@
+export global Theme {
+    out property <color> board: #1f3a34;
+    out property <color> ink: #1d2523;
+    out property <[color]> papers: [#ffd84d, #ff9f8a, #a9dfb2, #9fd0f5, #f4efe3];
+    out property <length> note-width: 220px;
+}
+
+@rust-attr(derive(serde::Serialize, serde::Deserialize))
+export struct Note {
+    text: string,
+    x: length,
+    y: length,
+    z: int,
+    color: int,
+    done: bool,
+    pinned: bool,
+}
+
+export component NoteCard inherits Rectangle {
+    in-out property <Note> note;
+    in property <length> board-width;
+    in property <length> board-height;
+    callback raise();
+    callback changed-by-user();
+
+    // Uložená pozice se nemění, jen se lísteček nezobrazí mimo zmenšené okno.
+    x: max(0px, min(note.x, board-width - self.width));
+    y: max(0px, min(note.y, board-height - self.height));
+    width: Theme.note-width;
+    // shortcut: lísteček roste s textem, u textu vyššího než okno přidat posuvník
+    height: max(190px, input.preferred-height + 90px);
+    background: Theme.papers[note.color];
+    border-radius: 3px;
+    drop-shadow-blur: 14px;
+    drop-shadow-offset-y: 5px;
+    drop-shadow-color: #00000066;
+
+    header := Rectangle {
+        y: 0;
+        height: 34px;
+        background: #00000010;
+
+        drag := TouchArea {
+            mouse-cursor: self.pressed ? grabbing : grab;
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down) {
+                    root.raise();
+                }
+                if (event.kind == PointerEventKind.up) {
+                    root.changed-by-user();
+                }
+            }
+            moved => {
+                root.note.x = max(0px, min(root.x + self.mouse-x - self.pressed-x, root.board-width - root.width));
+                root.note.y = max(0px, min(root.y + self.mouse-y - self.pressed-y, root.board-height - root.height));
+            }
+        }
+    }
+
+    input := TextInput {
+        x: 14px;
+        y: 44px;
+        width: parent.width - 28px;
+        height: parent.height - 84px;
+        text <=> root.note.text;
+        single-line: false;
+        wrap: word-wrap;
+        color: Theme.ink;
+        font-family: "Segoe Print";
+        font-size: 15px;
+        selection-background-color: Theme.ink;
+        selection-foreground-color: white;
+        accessible-label: "Text lístečku";
+        edited => {
+            root.changed-by-user();
+        }
+        changed has-focus => {
+            if (self.has-focus) {
+                root.raise();
+            }
+        }
+        init => {
+            // Prázdný je jen právě přidaný lísteček, může se do něj hned psát.
+            if (self.text == "") {
+                self.focus();
+            }
+        }
+    }
+
+    if input.text == "": Text {
+        x: input.x;
+        y: input.y;
+        text: "Co je potřeba udělat?";
+        color: Theme.ink.with-alpha(0.6);
+        font-family: input.font-family;
+        font-size: input.font-size;
+    }
+}
