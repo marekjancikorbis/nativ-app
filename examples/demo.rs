@@ -1,5 +1,5 @@
-//! Natočí ukázkové video: skutečné UI se vykresluje mimo obrazovku do scény
-//! s plochou Windows, vstupy se posílají přímo oknu a snímky dostává FFmpeg.
+//! Natočí ukázkové video: skutečné UI se vykresluje mimo obrazovku v maximalizovaném
+//! okně Windows, vstupy se posílají přímo oknu a snímky dostává FFmpeg.
 //!
 //! cargo run --release --example demo -- <cesta k ffmpeg> <výstup.mp4>
 
@@ -20,13 +20,12 @@ use slint::{
 };
 
 const FPS: u32 = 30;
-const SCALE: f32 = 1.25;
+const SCALE: f32 = 1.5;
 const WIDTH: u32 = 1920;
 const HEIGHT: u32 = 1080;
-const APP_WIDTH: u32 = 1250;
-const APP_HEIGHT: u32 = 850;
-/// Levý horní roh obsahu okna aplikace na ploše.
-const ORIGIN: (f32, f32) = (268.0, 80.0);
+/// Výška záhlaví okna s tlačítky.
+const CAPTION: f32 = 32.0;
+const APP_HEIGHT: u32 = HEIGHT - (CAPTION * SCALE) as u32;
 const CURSOR_SIZE: u32 = 48;
 
 slint::slint! {
@@ -44,118 +43,45 @@ slint::slint! {
         Glyph { text: root.glyph; font-size: 10px; }
     }
 
-    export component Desktop inherits Window {
+    export component Frame inherits Window {
         in property <image> content;
         in property <image> cursor;
         in property <length> cursor-x;
         in property <length> cursor-y;
-        in property <bool> window-open: true;
-        in property <bool> close-hover;
-        in property <bool> taskbar-hover;
 
-        background: @linear-gradient(135deg, #10264a 0%, #19508c 55%, #5fa8d3 100%);
+        background: #202020;
         default-font-family: "Segoe UI";
 
-        if root.window-open: Rectangle {
-            x: 268px;
-            y: 48px;
-            width: 1000px;
-            height: 712px;
-            border-radius: 8px;
-            background: #202020;
-            drop-shadow-blur: 32px;
-            drop-shadow-offset-y: 12px;
-            drop-shadow-color: #00000080;
-
-            Image {
-                x: 10px;
-                y: 8px;
-                width: 16px;
-                height: 16px;
-                source: @image-url("../ui/icon.svg");
-            }
-            Text {
-                x: 34px;
-                y: 0;
-                height: 32px;
-                text: "Lístečky";
-                color: white;
-                font-size: 12px;
-                vertical-alignment: center;
-            }
-            HorizontalLayout {
-                x: parent.width - 138px;
-                y: 0;
-                height: 32px;
-                CaptionButton { glyph: "\u{E921}"; }
-                CaptionButton { glyph: "\u{E922}"; }
-                CaptionButton {
-                    glyph: "\u{E8BB}";
-                    border-top-right-radius: 8px;
-                    background: root.close-hover ? #c42b1c : transparent;
-                }
-            }
-            Image {
-                y: 32px;
-                width: 1000px;
-                height: 680px;
-                source: root.content;
-            }
+        Image {
+            x: 10px;
+            y: 8px;
+            width: 16px;
+            height: 16px;
+            source: @image-url("../ui/icon.svg");
         }
-
-        Rectangle {
-            y: parent.height - 48px;
-            height: 48px;
-            background: #1c2430;
-
-            HorizontalLayout {
-                alignment: center;
-                Rectangle {
-                    width: 44px;
-                    for i in 4: Rectangle {
-                        x: 12px + mod(i, 2) * 10.4px;
-                        y: 14px + floor(i / 2) * 10.4px;
-                        width: 9.6px;
-                        height: 9.6px;
-                        background: #4cc2ff;
-                    }
-                }
-                Glyph { width: 44px; text: "\u{E721}"; font-size: 18px; }
-                Rectangle {
-                    width: 44px;
-                    Rectangle {
-                        width: 40px;
-                        height: 40px;
-                        border-radius: 4px;
-                        background: root.window-open || root.taskbar-hover ? #ffffff1c : transparent;
-                    }
-                    Image { width: 24px; height: 24px; source: @image-url("../ui/icon.svg"); }
-                    if root.window-open: Rectangle {
-                        y: 41px;
-                        width: 16px;
-                        height: 3px;
-                        border-radius: 1.5px;
-                        background: #4cc2ff;
-                    }
-                }
-            }
-
-            HorizontalLayout {
-                x: parent.width - self.width - 12px;
-                width: self.preferred-width;
-                spacing: 12px;
-                Glyph { text: "\u{E701}"; font-size: 15px; }
-                Glyph { text: "\u{E767}"; font-size: 15px; }
-                Text {
-                    text: "16:20\n22.12.2026";
-                    color: white;
-                    font-size: 12px;
-                    horizontal-alignment: right;
-                    vertical-alignment: center;
-                }
-            }
+        Text {
+            x: 34px;
+            y: 0;
+            height: 32px;
+            text: "Lístečky";
+            color: white;
+            font-size: 12px;
+            vertical-alignment: center;
         }
-
+        HorizontalLayout {
+            x: parent.width - 138px;
+            y: 0;
+            height: 32px;
+            CaptionButton { glyph: "\u{E921}"; }
+            CaptionButton { glyph: "\u{E923}"; }
+            CaptionButton { glyph: "\u{E8BB}"; }
+        }
+        Image {
+            y: 32px;
+            width: 100%;
+            height: parent.height - 32px;
+            source: root.content;
+        }
         Image {
             x: root.cursor-x;
             y: root.cursor-y;
@@ -239,10 +165,8 @@ fn text_cursor() -> Cursor {
 }
 
 struct Demo {
-    data: PathBuf,
-    new_window: Rc<RefCell<Option<Rc<MinimalSoftwareWindow>>>>,
-    desktop: Desktop,
-    desktop_window: Rc<MinimalSoftwareWindow>,
+    scene: Frame,
+    frame_window: Rc<MinimalSoftwareWindow>,
     app: App,
     window: Rc<MinimalSoftwareWindow>,
     clock: Rc<Cell<Duration>>,
@@ -262,21 +186,6 @@ struct Demo {
 
 type Res = Result<(), Box<dyn Error>>;
 
-fn open_app(
-    data: &std::path::Path,
-    new_window: &RefCell<Option<Rc<MinimalSoftwareWindow>>>,
-) -> Result<(App, Rc<MinimalSoftwareWindow>), Box<dyn Error>> {
-    let app = create_app(data.to_owned())?;
-    app.show()?;
-    let window = new_window.take().ok_or("okno nevzniklo")?;
-    window.dispatch_event(WindowEvent::ScaleFactorChanged {
-        scale_factor: SCALE,
-    });
-    window.set_size(PhysicalSize::new(APP_WIDTH, APP_HEIGHT));
-    window.dispatch_event(WindowEvent::WindowActiveChanged(true));
-    Ok((app, window))
-}
-
 impl Demo {
     fn frame(&mut self) -> Res {
         self.clock
@@ -284,28 +193,22 @@ impl Demo {
         slint::platform::update_timers_and_animations();
 
         let changed = self.window.draw_if_needed(|renderer| {
-            renderer.render(&mut self.app_pixels, APP_WIDTH as usize);
+            renderer.render(&mut self.app_pixels, WIDTH as usize);
         });
         if changed {
-            self.desktop.set_content(window_content(&self.app_pixels));
+            let mut buffer = SharedPixelBuffer::<Rgb8Pixel>::new(WIDTH, APP_HEIGHT);
+            buffer.make_mut_slice().copy_from_slice(&self.app_pixels);
+            self.scene.set_content(Image::from_rgb8(buffer));
         }
 
         let (x, y) = self.mouse;
-        let open = self.desktop.get_window_open();
-        self.desktop
-            .set_close_hover(open && (954.0..1000.0).contains(&x) && (-32.0..0.0).contains(&y));
-        self.desktop
-            .set_taskbar_hover((522.0..566.0).contains(&x) && y > 736.0);
         let cursor = self.cursor();
-        let (left, top) = (
-            x + ORIGIN.0 - cursor.hotspot.0,
-            y + ORIGIN.1 - cursor.hotspot.1,
-        );
-        self.desktop.set_cursor(cursor.image.clone());
-        self.desktop.set_cursor_x(left);
-        self.desktop.set_cursor_y(top);
+        let (left, top) = (x - cursor.hotspot.0, y + CAPTION - cursor.hotspot.1);
+        self.scene.set_cursor(cursor.image.clone());
+        self.scene.set_cursor_x(left);
+        self.scene.set_cursor_y(top);
 
-        self.desktop_window.draw_if_needed(|renderer| {
+        self.frame_window.draw_if_needed(|renderer| {
             renderer.render(&mut self.pixels, WIDTH as usize);
         });
         let bytes: Vec<u8> = self.pixels.iter().flat_map(|p| [p.r, p.g, p.b]).collect();
@@ -319,12 +222,12 @@ impl Demo {
             return &self.drag;
         }
         let (x, y) = self.mouse;
-        if !self.desktop.get_window_open() || y < 0.0 || y > 680.0 {
+        if y < 0.0 {
             return &self.arrow;
         }
         if y < 56.0 {
-            let undo = self.app.get_can_undo() && (716.0..846.0).contains(&x);
-            let button = (12.0..44.0).contains(&y) && (undo || (858.0..988.0).contains(&x));
+            let undo = self.app.get_can_undo() && (996.0..1126.0).contains(&x);
+            let button = (12.0..44.0).contains(&y) && (undo || (1138.0..1268.0).contains(&x));
             return if button { &self.hand } else { &self.arrow };
         }
         let top = self
@@ -464,36 +367,6 @@ impl Demo {
         let note = self.note(index);
         (note.x + dx, note.y + 56.0 + dy)
     }
-
-    /// Zavře okno křížkem a aplikaci znovu otevře z hlavního panelu.
-    fn restart(&mut self) -> Res {
-        self.move_to(977.0, -16.0)?;
-        self.wait(0.4)?;
-        self.app.hide()?;
-        self.desktop.set_window_open(false);
-        self.wait(0.8)?;
-        self.move_to(544.0, 760.0)?;
-        self.wait(0.4)?;
-        (self.app, self.window) = open_app(&self.data, &self.new_window)?;
-        self.desktop.set_window_open(true);
-        self.wait(0.6)
-    }
-}
-
-/// Obsah okna se zaoblenými spodními rohy jako ve Windows 11.
-fn window_content(pixels: &[Rgb8Pixel]) -> Image {
-    let mut buffer = SharedPixelBuffer::<Rgba8Pixel>::new(APP_WIDTH, APP_HEIGHT);
-    let radius = 8.0 * SCALE;
-    let (width, height) = (APP_WIDTH as f32, APP_HEIGHT as f32);
-    for (i, (out, p)) in buffer.make_mut_slice().iter_mut().zip(pixels).enumerate() {
-        let x = (i as u32 % APP_WIDTH) as f32 + 0.5;
-        let y = (i as u32 / APP_WIDTH) as f32 + 0.5;
-        let dx = (radius - x.min(width - x)).max(0.0);
-        let dy = (radius - (height - y)).max(0.0);
-        let alpha = (radius + 0.5 - dx.hypot(dy)).clamp(0.0, 1.0);
-        *out = Rgba8Pixel::new(p.r, p.g, p.b, (alpha * 255.0) as u8);
-    }
-    Image::from_rgba8(buffer)
 }
 
 fn main() -> Res {
@@ -509,16 +382,23 @@ fn main() -> Res {
         clock: clock.clone(),
     }))?;
 
-    let desktop = Desktop::new()?;
-    desktop.show()?;
-    let desktop_window = new_window.take().ok_or("plocha nevznikla")?;
-    desktop_window.dispatch_event(WindowEvent::ScaleFactorChanged {
+    let scene = Frame::new()?;
+    scene.show()?;
+    let frame_window = new_window.take().ok_or("rám okna nevznikl")?;
+    frame_window.dispatch_event(WindowEvent::ScaleFactorChanged {
         scale_factor: SCALE,
     });
-    desktop_window.set_size(PhysicalSize::new(WIDTH, HEIGHT));
+    frame_window.set_size(PhysicalSize::new(WIDTH, HEIGHT));
 
     let data = std::env::temp_dir().join(format!("listecky-demo-{}.json", std::process::id()));
-    let (app, window) = open_app(&data, &new_window)?;
+    let app = create_app(data.clone())?;
+    app.show()?;
+    let window = new_window.take().ok_or("okno nevzniklo")?;
+    window.dispatch_event(WindowEvent::ScaleFactorChanged {
+        scale_factor: SCALE,
+    });
+    window.set_size(PhysicalSize::new(WIDTH, APP_HEIGHT));
+    window.dispatch_event(WindowEvent::WindowActiveChanged(true));
 
     let ffmpeg = Command::new(ffmpeg)
         .args([
@@ -553,15 +433,13 @@ fn main() -> Res {
         .spawn()?;
 
     let mut demo = Demo {
-        data: data.clone(),
-        new_window,
-        desktop,
-        desktop_window,
+        scene,
+        frame_window,
         app,
         window,
         clock,
         pixels: vec![Rgb8Pixel::default(); (WIDTH * HEIGHT) as usize],
-        app_pixels: vec![Rgb8Pixel::default(); (APP_WIDTH * APP_HEIGHT) as usize],
+        app_pixels: vec![Rgb8Pixel::default(); (WIDTH * APP_HEIGHT) as usize],
         arrow: load_cursor("aero_arrow.cur")?,
         hand: load_cursor("aero_link.cur")?,
         drag: load_cursor("aero_move.cur")?,
@@ -584,8 +462,8 @@ fn main() -> Res {
 }
 
 fn scenario(d: &mut Demo) -> Res {
-    const NEW_NOTE: (f32, f32) = (920.0, 28.0);
-    const UNDO: (f32, f32) = (780.0, 28.0);
+    const NEW_NOTE: (f32, f32) = (1200.0, 28.0);
+    const UNDO: (f32, f32) = (1060.0, 28.0);
 
     // Dvojklik na nástěnku přidá lísteček a rovnou se do něj píše.
     d.wait(1.2)?;
@@ -604,7 +482,7 @@ fn scenario(d: &mut Demo) -> Res {
     d.click(NEW_NOTE)?;
     assert_eq!(d.app.get_notes().row_count(), 3);
     d.type_text("Zavolat babičce")?;
-    d.drag(d.at(2, 50.0, 17.0), (720.0, 260.0))?;
+    d.drag(d.at(2, 50.0, 17.0), (950.0, 260.0))?;
 
     // Změna barvy a odškrtnutí hotového úkolu.
     d.click(d.at(2, 21.0 + 3.0 * 26.0, 170.0))?;
@@ -617,13 +495,13 @@ fn scenario(d: &mut Demo) -> Res {
     d.click(d.at(1, 110.0, 17.0))?;
     assert!(d.note(1).pinned);
     let before = d.note(1);
-    d.drag(d.at(1, 40.0, 17.0), (400.0, 400.0))?;
+    d.drag(d.at(1, 40.0, 17.0), (500.0, 480.0))?;
     assert_eq!(d.note(1), before);
     d.drag(d.at(2, 50.0, 17.0), (560.0, 230.0))?;
     d.wait(0.6)?;
     // Chytá se za okraj, který připnutý lísteček nezakrývá.
-    d.drag(d.at(2, 180.0, 17.0), (850.0, 330.0))?;
-    assert_eq!((d.note(2).x, d.note(2).y), (670.0, 257.0));
+    d.drag(d.at(2, 180.0, 17.0), (1080.0, 330.0))?;
+    assert_eq!((d.note(2).x, d.note(2).y), (900.0, 257.0));
 
     // Smazání a vrácení.
     d.click(d.at(0, 198.0, 170.0))?;
@@ -632,12 +510,6 @@ fn scenario(d: &mut Demo) -> Res {
     d.click(UNDO)?;
     assert_eq!(d.app.get_notes().row_count(), 3);
     assert!(d.note(2).done);
-    d.wait(0.4)?;
-
-    // Po zavření a novém spuštění zůstanou lístečky na svých místech.
-    let notes: Vec<Note> = d.app.get_notes().iter().collect();
-    d.restart()?;
-    assert_eq!(d.app.get_notes().iter().collect::<Vec<_>>(), notes);
-    d.move_to(560.0, 480.0)?;
+    d.move_to(620.0, 500.0)?;
     d.wait(2.0)
 }
