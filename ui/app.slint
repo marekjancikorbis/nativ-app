@@ -1,4 +1,4 @@
-import { Button } from "std-widgets.slint";
+import { Action } from "action.slint";
 import { Note, NoteCard, Theme } from "note.slint";
 export { Note }
 
@@ -14,9 +14,13 @@ export component App inherits Window {
     in-out property <[Note]> notes;
     // Nejvyšší použitá vrstva; naposledy dotčený lísteček leží navrchu.
     in-out property <int> top-z;
+    in property <int> open-count;
+    in property <bool> can-undo;
     in property <string> error;
 
     callback add-note(x: length, y: length);
+    callback delete-note(index: int);
+    callback undo-delete();
     callback notes-changed();
 
     VerticalLayout {
@@ -38,6 +42,12 @@ export component App inherits Window {
                 }
 
                 Text {
+                    text: "Zbývá: \{root.open-count}   Hotovo: \{root.notes.length - root.open-count}";
+                    color: #ffffffb0;
+                    vertical-alignment: center;
+                }
+
+                Text {
                     text: root.error;
                     color: #ffb4a6;
                     vertical-alignment: center;
@@ -45,13 +55,36 @@ export component App inherits Window {
                     overflow: elide;
                 }
 
-                Button {
-                    text: "Nový lísteček";
-                    primary: true;
+                if root.can-undo: Action {
+                    width: 130px;
+                    label: "Vrátit smazaný";
+                    focus-color: white;
+                    background: #ffffff1c;
+                    clicked => {
+                        root.undo-delete();
+                    }
+
+                    Text {
+                        text: parent.label;
+                        color: white;
+                    }
+                }
+
+                Action {
+                    width: 130px;
+                    label: "Nový lísteček";
+                    focus-color: white;
+                    background: Theme.papers[0];
                     clicked => {
                         root.add-note(
                             40px + mod(root.notes.length, 8) * 32px,
                             30px + mod(root.notes.length, 8) * 32px);
+                    }
+
+                    Text {
+                        text: parent.label;
+                        color: Theme.ink;
+                        font-weight: 600;
                     }
                 }
             }
@@ -83,6 +116,9 @@ export component App inherits Window {
                         root.top-z += 1;
                         note.z = root.top-z;
                     }
+                }
+                delete => {
+                    root.delete-note(index);
                 }
                 changed-by-user => {
                     root.notes-changed();

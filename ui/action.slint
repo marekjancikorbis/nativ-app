@@ -1,0 +1,40 @@
+// Vlastní tlačítko ovladatelné myší, klávesnicí i čtečkou obrazovky.
+export component Action inherits Rectangle {
+    in property <string> label;
+    in property <color> focus-color: #1d2523;
+    callback clicked();
+
+    border-radius: 4px;
+    border-width: focus-scope.has-focus ? 2px : 0px;
+    border-color: focus-color;
+
+    accessible-role: button;
+    accessible-label: label;
+    accessible-action-default => {
+        root.clicked();
+    }
+
+    focus-scope := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == Key.Space) {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+
+    Rectangle {
+        border-radius: root.border-radius;
+        background: touch.pressed ? #00000038 : touch.has-hover ? #0000001c : transparent;
+    }
+
+    @children
+}
